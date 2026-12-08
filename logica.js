@@ -22,7 +22,8 @@ const inventario = {
         tallas: ["UNITALLA"],
         observaciones: "Lavar por el reverso",
         precioBase: 169,
-        precioDescuento: null
+        precioDescuento: null,
+        agotado: true
     },
     "supreme-box": {
         titulo: "SUPREME BOXERS 1:1",
@@ -30,7 +31,8 @@ const inventario = {
         tallas: ["M"],
         observaciones: "Vienen amplios a la medida, pedir una talla menos si te gusta usar los boxers entallado",
         precioBase: 499,
-        precioDescuento: null
+        precioDescuento: null,
+        agotado: false
     }
 };
 
