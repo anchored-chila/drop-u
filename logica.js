@@ -1,6 +1,8 @@
 // --- 1. INVENTARIO Y DATOS BASE ---
+// Cambia `agotado: true` o `agotado: false` en cada producto para activar/desactivar el estado de agotado.
 const inventario = {
     "ck-box": {
+        agotado: false,
         titulo: "CK UNDERWEAR 1:1 BÁSICO",
         imagenes: ["articulos/ck_boxers.png"],
         tallas: ["M", "L"],
@@ -9,6 +11,7 @@ const inventario = {
         precioDescuento: 299
     },
     "supreme-socks": {
+        agotado: false,
         titulo: "SUPREME SOCKS 1:1",
         imagenes: ["articulos/supreme_socks_w.png", "articulos/supreme_socks_bl.png", "articulos/supreme_socks_rd.png"],
         tallas: ["UNITALLA"],
@@ -17,24 +20,47 @@ const inventario = {
         precioDescuento: null
     },
     "alo-socks": {
+        agotado: true,
         titulo: "alo YOGA SOCKS 1:1",
         imagenes: ["articulos/alo_socks_w.png", "articulos/alo_socks.png"],
         tallas: ["UNITALLA"],
         observaciones: "Lavar por el reverso",
         precioBase: 169,
-        precioDescuento: null,
-        agotado: true
+        precioDescuento: null
     },
     "supreme-box": {
+        agotado: true,
         titulo: "SUPREME BOXERS 1:1",
         imagenes: ["articulos/supreme_boxers_bl.png", "articulos/supreme_boxers_w.png"],
         tallas: ["M"],
         observaciones: "Vienen amplios a la medida, pedir una talla menos si te gusta usar los boxers entallado",
         precioBase: 499,
-        precioDescuento: null,
-        agotado: false
+        precioDescuento: null
     }
 };
+
+// Sincroniza automáticamente las etiquetas del catálogo según el booleano `agotado`
+function sincronizarEstadoCatalogo() {
+    document.querySelectorAll('.producto-streetwear[data-producto]').forEach(tarjeta => {
+        const idProducto = tarjeta.dataset.producto;
+        const datos = inventario[idProducto];
+        if (!datos) return;
+
+        const etiqueta = tarjeta.querySelector('.etiqueta-urgencia');
+        if (!etiqueta) return;
+
+        if (datos.agotado) {
+            etiqueta.innerText = "AGOTADO";
+            etiqueta.classList.add("etiqueta-agotado");
+        } else {
+            etiqueta.classList.remove("etiqueta-agotado");
+            if (etiqueta.innerText.trim().toUpperCase() === "AGOTADO") {
+                etiqueta.innerText = "DISPONIBLE";
+            }
+        }
+    });
+}
+sincronizarEstadoCatalogo();
 
 // --- 2. ROTACIÓN DEL HERO COLLAGE ---
 const fotosCollage = document.querySelectorAll('.hero-collage img');
@@ -55,16 +81,19 @@ setInterval(() => {
 let imagenesActuales = [];
 let indiceImagen = 0;
 let tallaActual = ""; // Memoria táctica de la talla elegida
+let productoActual = null;
 
 const modal = document.getElementById("ventana-modal");
 const imgModal = document.getElementById("imagen-modal");
 const tituloModal = document.getElementById("titulo-modal");
 const obsModal = document.getElementById("obs-modal");
 const precioModal = document.getElementById("contenedor-precio");
+const btnAsegurarDrop = document.getElementById("btn-asegurar-drop");
 
 // --- 4. FUNCIÓN MAESTRA: ABRIR PRODUCTO ---
 function abrirProducto(idProducto) {
     const datos = inventario[idProducto];
+    productoActual = datos;
     
     // Reseteo de carrusel
     imagenesActuales = datos.imagenes;
@@ -88,16 +117,31 @@ function abrirProducto(idProducto) {
     contenedorTallas.innerHTML = ""; 
     
     if (datos.tallas.includes("UNITALLA")) {
-        contenedorTallas.innerHTML += `<button class="btn-talla" onclick="seleccionarTalla(this, 'UNITALLA')">UNITALLA</button>`;
+        if (datos.agotado) {
+            contenedorTallas.innerHTML += `<button class="btn-talla btn-agotada" disabled>UNITALLA</button>`;
+        } else {
+            contenedorTallas.innerHTML += `<button class="btn-talla" onclick="seleccionarTalla(this, 'UNITALLA')">UNITALLA</button>`;
+        }
     } else {
         const tallasEstandar = ["S", "M", "L"];
         tallasEstandar.forEach(talla => {
-            if (datos.tallas.includes(talla)) {
+            if (!datos.agotado && datos.tallas.includes(talla)) {
                 contenedorTallas.innerHTML += `<button class="btn-talla" onclick="seleccionarTalla(this, '${talla}')">${talla}</button>`;
             } else {
                 contenedorTallas.innerHTML += `<button class="btn-talla btn-agotada" disabled>${talla}</button>`;
             }
         });
+    }
+
+    // Lógica de botón ASEGURAR DROP / AGOTADO
+    if (datos.agotado) {
+        btnAsegurarDrop.innerText = "AGOTADO";
+        btnAsegurarDrop.disabled = true;
+        btnAsegurarDrop.classList.add("btn-drop-agotado");
+    } else {
+        btnAsegurarDrop.innerText = "ASEGURAR DROP";
+        btnAsegurarDrop.disabled = false;
+        btnAsegurarDrop.classList.remove("btn-drop-agotado");
     }
 
     tallaActual = ""; 
@@ -159,6 +203,9 @@ if(marcoZoom && imgModal) {
 
 // --- 8. FLUJO DE COMPRA Y TUTORIAL ---
 function asegurarDrop() {
+    if (!productoActual || productoActual.agotado) {
+        return;
+    }
     if(tallaActual === "") {
         alert("SELECCIONA UNA TALLA ANTES DE CONTINUAR.");
         return;
